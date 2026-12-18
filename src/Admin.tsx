@@ -131,9 +131,11 @@ const time = new Intl.DateTimeFormat("ru-RU", {
   hour: "2-digit",
   minute: "2-digit",
 });
+const dateKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" });
 
 function Upcoming({ types }: { types: EventType[] }) {
   const [bookings, setBookings] = useState<Booking[]>();
+  const [day, setDay] = useState("");
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -148,6 +150,9 @@ function Upcoming({ types }: { types: EventType[] }) {
     return () => controller.abort();
   }, []);
   const titles = new Map(types.map((type) => [type.id, type.title]));
+  const visible = day
+    ? bookings?.filter((booking) => dateKey.format(new Date(booking.startsAt)) === day)
+    : bookings;
   return (
     <section className="upcoming" aria-labelledby="schedule">
       <h2 id="schedule">Предстоящие встречи</h2>
@@ -165,8 +170,17 @@ function Upcoming({ types }: { types: EventType[] }) {
       ) : (
         <>
           <p>Московское время · UTC+3</p>
+          <div className="schedule-filter">
+            <label htmlFor="schedule-date">Дата встречи</label>
+            <input
+              id="schedule-date"
+              type="date"
+              value={day}
+              onChange={(event) => setDay(event.target.value)}
+            />
+          </div>
           <ol>
-            {bookings.map((booking) => (
+            {visible?.map((booking) => (
               <li key={booking.id}>
                 <time dateTime={booking.startsAt}>
                   {date.format(new Date(booking.startsAt))}
