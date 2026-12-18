@@ -1,9 +1,32 @@
 import { browserFixture } from "./fixtures/browser.ts";
 import { test, expect } from "vitest";
+import type { Page } from "playwright";
 
 import { createApp } from "./app.ts";
 import { readJson } from "./contract.ts";
 import type { EventType } from "../generated/sdk/index.ts";
+
+function watchApiRequests(page: Page) {
+  const requests: string[] = [];
+  let active = false;
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (active && path.startsWith("/api/")) {
+      requests.push(`${request.method()} ${path}`);
+    }
+  });
+  return {
+    start() {
+      active = true;
+    },
+    pause() {
+      active = false;
+    },
+    list() {
+      return [...requests];
+    },
+  };
+}
 
 test("расписание объединяет типы по времени и исключает встречи с момента начала", async ({
   onTestFinished,
@@ -145,15 +168,12 @@ test(
     const { url, context } = await browserFixture(testContext, 1280, filterNow);
     await seed(url);
     const owner = await context.newPage();
-    let bookingRequests = 0;
-    owner.on("request", (request) => {
-      const path = new URL(request.url()).pathname;
-      if (request.method() === "GET" && path === "/api/bookings") bookingRequests++;
-    });
+    const apiRequests = watchApiRequests(owner);
     await owner.goto(url + "/admin");
     const schedule = owner.getByRole("region", { name: "Предстоящие встречи" });
     await schedule.getByText("anna@example.org").waitFor();
     await schedule.getByText("petr@example.org").waitFor();
+    apiRequests.start();
 
     const initialItems = await schedule.locator("li").allInnerTexts();
     expect(initialItems).toHaveLength(3);
@@ -168,7 +188,7 @@ test(
     expect(initialItems[2]).toContain("Подробное обсуждение");
     expect(initialItems[2]).toContain("Пётр · petr@example.org");
     expect(initialItems[2]).toContain("Второй комментарий");
-    expect(bookingRequests).toBe(1);
+    expect(apiRequests.list()).toEqual([]);
 
     const date = schedule.getByLabel("Дата встречи");
     expect(await date.getAttribute("type")).toBe("date");
@@ -202,7 +222,7 @@ test(
     await date.fill("");
     await schedule.getByText("petr@example.org").waitFor();
     expect(await schedule.locator("li").allInnerTexts()).toEqual(initialItems);
-    expect(bookingRequests).toBe(1);
+    expect(apiRequests.list()).toEqual([]);
     expect(owner.url()).toBe(url + "/admin");
   },
 );
@@ -214,15 +234,12 @@ test.for([360, 1280])(
     const { url, context } = await browserFixture(testContext, width, filterNow);
     await seed(url);
     const owner = await context.newPage();
-    let bookingRequests = 0;
-    owner.on("request", (request) => {
-      const path = new URL(request.url()).pathname;
-      if (request.method() === "GET" && path === "/api/bookings") bookingRequests++;
-    });
+    const apiRequests = watchApiRequests(owner);
     await owner.goto(url + "/admin");
     const schedule = owner.getByRole("region", { name: "Предстоящие встречи" });
     await schedule.getByText("anna@example.org").waitFor();
     await schedule.getByText("petr@example.org").waitFor();
+    apiRequests.start();
     const initialItems = await schedule.locator("li").allInnerTexts();
     const initialHistory = await owner.evaluate(() => history.length);
     const date = schedule.getByLabel("Дата встречи");
@@ -250,7 +267,7 @@ test.for([360, 1280])(
     expect(await schedule.locator("li").count()).toBe(0);
     expect(await date.isVisible()).toBe(true);
     expect(await reset.isVisible()).toBe(true);
-    expect(bookingRequests).toBe(1);
+    expect(apiRequests.list()).toEqual([]);
     await owner.evaluate(() => document.fonts.ready);
     expect(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
@@ -271,13 +288,13 @@ test.for([360, 1280])(
     await status.waitFor({ state: "hidden" });
     expect(await date.inputValue()).toBe("");
     expect(await schedule.locator("li").allInnerTexts()).toEqual(initialItems);
-    expect(bookingRequests).toBe(1);
+    expect(apiRequests.list()).toEqual([]);
 
     await reset.click();
     expect(await date.inputValue()).toBe("");
     expect(await schedule.locator("li").allInnerTexts()).toEqual(initialItems);
     expect(await schedule.getByRole("status").count()).toBe(0);
-    expect(bookingRequests).toBe(1);
+    expect(apiRequests.list()).toEqual([]);
 
     await date.fill("2026-12-14");
     await schedule.getByText("petr@example.org").waitFor({ state: "hidden" });
@@ -292,9 +309,13 @@ test.for([360, 1280])(
 
     await date.fill("2026-12-14");
     await schedule.getByText("petr@example.org").waitFor({ state: "hidden" });
+    expect(apiRequests.list()).toEqual([]);
+    apiRequests.pause();
     await owner.reload();
     await schedule.getByText("anna@example.org").waitFor();
     await schedule.getByText("petr@example.org").waitFor();
+    apiRequests.start();
+    expect(apiRequests.list()).toEqual([]);
     expect(await schedule.getByLabel("Дата встречи").inputValue()).toBe("");
     expect(await schedule.locator("li").allInnerTexts()).toEqual(initialItems);
     expect(owner.url()).toBe(url + "/admin");
