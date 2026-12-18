@@ -178,27 +178,36 @@ function Upcoming({ types }: { types: EventType[] }) {
               value={day}
               onChange={(event) => setDay(event.target.value)}
             />
+            <button type="button" onClick={() => setDay("")}>
+              Все встречи
+            </button>
           </div>
-          <ol>
-            {visible?.map((booking) => (
-              <li key={booking.id}>
-                <time dateTime={booking.startsAt}>
-                  {date.format(new Date(booking.startsAt))}
-                  <strong>
-                    {time.format(new Date(booking.startsAt))}–
-                    {time.format(new Date(booking.endsAt))}
-                  </strong>
-                </time>
-                <div>
-                  <h3>{titles.get(booking.eventTypeId) ?? "Встреча"}</h3>
+          {visible?.length ? (
+            <ol>
+              {visible.map((booking) => (
+                <li key={booking.id}>
+                  <time dateTime={booking.startsAt}>
+                    {date.format(new Date(booking.startsAt))}
+                    <strong>
+                      {time.format(new Date(booking.startsAt))}–
+                      {time.format(new Date(booking.endsAt))}
+                    </strong>
+                  </time>
                   <div>
-                    {booking.guestName} · {booking.guestEmail}
+                    <h3>{titles.get(booking.eventTypeId) ?? "Встреча"}</h3>
+                    <div>
+                      {booking.guestName} · {booking.guestEmail}
+                    </div>
+                    {booking.comment && <p>{booking.comment}</p>}
                   </div>
-                  {booking.comment && <p>{booking.comment}</p>}
-                </div>
-              </li>
-            ))}
-          </ol>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p role="status">
+              На выбранную дату встреч нет. Выберите другую дату или нажмите «Все встречи».
+            </p>
+          )}
         </>
       )}
     </section>
