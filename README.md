@@ -110,6 +110,26 @@ npm test -- server/catalog.test.ts server/slots.test.ts server/bookings.test.ts 
 
 `npm run check` запускает Oxlint, проверку форматирования Oxfmt, TypeScript, сборку Vite, проверку API и браузерные тесты Playwright через Vitest. GitHub Actions выполняет эту же команду при каждом push. Чтобы подключить её перед коммитом, выполните `npm run hooks` в клоне без собственных Git-хуков.
 
+## OpenCode в GitHub Actions
+
+[OpenCode](.github/workflows/opencode.yml) разбирает задачу, отвечает на вопросы и по явной просьбе готовит изменения. После слияния в `main` владелец `creshka` может начать новый комментарий в issue, PR или строке diff с команды `/oc` или `/opencode`. Например,
+
+```text
+/oc explain this issue
+```
+
+```text
+/opencode Прочитай docs/agents/ и AGENTS.md. Назови трекер, команду проверки и доступные скиллы, включая to-spec, to-tickets и implement-spec. Не меняй файлы.
+```
+
+Ответ появится в общем обсуждении. Ход работы виден в [Actions → OpenCode](https://github.com/creshka/ai-for-developers-project-387/actions/workflows/opencode.yml). События `issue_comment` и `pull_request_review_comment` обрабатываются только при создании комментария. Редактирование, сообщения ботов, чужие команды и PR из форков не запускают модель. На один номер одновременно работает один агент, лимит задания составляет 15 минут.
+
+Раннер ставит Node.js 24 для OpenCode CLI 2.5.1, модель `opencode/deepseek-v4.1-flash` и [скиллы первого проекта](https://github.com/mattpocock/skills/tree/7dd7987c1ed67ba8703b93955830fc755546ec21/skills). Для ручной проверки фильтра нужны Bash и jq. Выполните `bash .github/scripts/test-opencode.sh`.
+
+В Settings → Secrets and variables → Actions добавьте `OPENCODE_API_KEY` и `AGENT_GITHUB_TOKEN`. Для второго секрета выпустите краткосрочный fine-grained токен только для этого репозитория с правами Contents и Pull requests на чтение и запись. Он нужен для отправки веток и создания PR. Для обсуждений и задач используется встроенный `GITHUB_TOKEN`.
+
+Команда разрешает агенту выполнять shell-команды с доступом к секретам задания. [Ограничения файловых инструментов](opencode.json) на оболочку не распространяются. Проверяйте содержание задачи и ветку перед вызовом. Для остановки используйте Cancel workflow, для отключения новых запусков — Disable workflow.
+
 ## Выпуск версии
 
 После push в `main` [release-please](.github/workflows/release-please.yml) создаёт или обновляет релизный PR. В настройках Actions разрешите GitHub Actions создавать pull request. Первую историю изменений считаем с задачи [каталог встреч](https://github.com/creshka/ai-for-developers-project-386/issues/8). Начальное значение `0.0.0` в манифесте служит точкой отсчёта.
