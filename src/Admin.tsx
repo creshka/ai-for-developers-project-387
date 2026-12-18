@@ -131,9 +131,25 @@ const time = new Intl.DateTimeFormat("ru-RU", {
   hour: "2-digit",
   minute: "2-digit",
 });
+const dateKey = new Intl.DateTimeFormat("en-US", {
+  calendar: "gregory",
+  numberingSystem: "latn",
+  timeZone: "Europe/Moscow",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function moscowDateKey(value: Date) {
+  const parts = Object.fromEntries(
+    dateKey.formatToParts(value).map(({ type, value }) => [type, value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
 
 function Upcoming({ types }: { types: EventType[] }) {
   const [bookings, setBookings] = useState<Booking[]>();
+  const [day, setDay] = useState("");
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -148,6 +164,9 @@ function Upcoming({ types }: { types: EventType[] }) {
     return () => controller.abort();
   }, []);
   const titles = new Map(types.map((type) => [type.id, type.title]));
+  const visible = day
+    ? bookings?.filter((booking) => moscowDateKey(new Date(booking.startsAt)) === day)
+    : bookings;
   return (
     <section className="upcoming" aria-labelledby="schedule">
       <h2 id="schedule">Предстоящие встречи</h2>
@@ -165,26 +184,44 @@ function Upcoming({ types }: { types: EventType[] }) {
       ) : (
         <>
           <p>Московское время · UTC+3</p>
-          <ol>
-            {bookings.map((booking) => (
-              <li key={booking.id}>
-                <time dateTime={booking.startsAt}>
-                  {date.format(new Date(booking.startsAt))}
-                  <strong>
-                    {time.format(new Date(booking.startsAt))}–
-                    {time.format(new Date(booking.endsAt))}
-                  </strong>
-                </time>
-                <div>
-                  <h3>{titles.get(booking.eventTypeId) ?? "Встреча"}</h3>
+          <div className="schedule-filter">
+            <label htmlFor="schedule-date">Дата встречи</label>
+            <input
+              id="schedule-date"
+              type="date"
+              value={day}
+              onChange={(event) => setDay(event.target.value)}
+            />
+            <button type="button" onClick={() => setDay("")}>
+              Все встречи
+            </button>
+          </div>
+          {visible?.length ? (
+            <ol>
+              {visible.map((booking) => (
+                <li key={booking.id}>
+                  <time dateTime={booking.startsAt}>
+                    {date.format(new Date(booking.startsAt))}
+                    <strong>
+                      {time.format(new Date(booking.startsAt))}–
+                      {time.format(new Date(booking.endsAt))}
+                    </strong>
+                  </time>
                   <div>
-                    {booking.guestName} · {booking.guestEmail}
+                    <h3>{titles.get(booking.eventTypeId) ?? "Встреча"}</h3>
+                    <div>
+                      {booking.guestName} · {booking.guestEmail}
+                    </div>
+                    {booking.comment && <p>{booking.comment}</p>}
                   </div>
-                  {booking.comment && <p>{booking.comment}</p>}
-                </div>
-              </li>
-            ))}
-          </ol>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p role="status">
+              На выбранную дату встреч нет. Выберите другую дату или нажмите «Все встречи».
+            </p>
+          )}
         </>
       )}
     </section>

@@ -141,6 +141,42 @@
   padding: 0;
   list-style: none;
 }
+.schedule-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 16px;
+}
+.schedule-filter label {
+  font-weight: 700;
+}
+.schedule-filter input,
+.schedule-filter button {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #adbdb1;
+  border-radius: 12px;
+}
+.schedule-filter button {
+  padding-inline: 18px;
+  border: none;
+  border-radius: 32px;
+  background: var(--green);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .schedule-filter button:hover {
+    background: #21634e;
+  }
+}
 .upcoming li {
   border-top: 1px solid var(--rule);
   padding-block: 24px;
