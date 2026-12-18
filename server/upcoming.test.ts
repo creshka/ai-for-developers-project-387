@@ -230,6 +230,14 @@ test.for([360, 1280])(
     expect(await reset.isVisible()).toBe(true);
     expect(await reset.isDisabled()).toBe(false);
 
+    await owner.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    let reachedDate = false;
+    for (let step = 0; step < 20 && !reachedDate; step++) {
+      await owner.keyboard.press("Tab");
+      reachedDate = await date.evaluate((element) => document.activeElement === element);
+    }
+    expect(reachedDate).toBe(true);
+
     await schedule.getByText("Дата встречи", { exact: true }).click();
     expect(await date.evaluate((element) => document.activeElement === element)).toBe(true);
 
@@ -318,6 +326,55 @@ test(
     expect(await alert.innerText()).toContain("Не удалось загрузить встречи");
     expect(await schedule.getByLabel("Дата встречи").count()).toBe(0);
     expect(await schedule.getByRole("button", { name: "Все встречи" }).count()).toBe(0);
+  },
+);
+
+test(
+  "фильтр разделяет встречи около московской полуночи по Europe/Moscow",
+  { timeout: 20000 },
+  async (testContext) => {
+    const { url, context } = await browserFixture(testContext, 1280, filterNow);
+    const types: EventType[] = await readJson(await fetch(url + "/api/event-types"));
+    const late = {
+      id: "late",
+      eventTypeId: types[0].id,
+      startsAt: "2026-12-14T20:50:00Z",
+      endsAt: "2026-12-14T21:05:00Z",
+      guestName: "Поздний",
+      guestEmail: "late@example.org",
+    };
+    const early = {
+      id: "early",
+      eventTypeId: types[1].id,
+      startsAt: "2026-12-14T21:10:00Z",
+      endsAt: "2026-12-14T21:40:00Z",
+      guestName: "Ранний",
+      guestEmail: "early@example.org",
+    };
+    const owner = await context.newPage();
+    await owner.route("**/api/bookings", (route) => route.fulfill({ json: [late, early] }));
+    await owner.goto(url + "/admin");
+    const schedule = owner.getByRole("region", { name: "Предстоящие встречи" });
+    await schedule.getByText("late@example.org").waitFor();
+    await schedule.getByText("early@example.org").waitFor();
+    const date = schedule.getByLabel("Дата встречи");
+
+    // В часовом поясе браузера обе встречи приходятся на 14 декабря,
+    // но по Москве это 23:50 14-го и 00:10 15-го.
+    await date.fill("2026-12-14");
+    await schedule.getByText("early@example.org").waitFor({ state: "hidden" });
+    const day14 = await schedule.locator("li").allInnerTexts();
+    expect(day14).toHaveLength(1);
+    expect(day14[0]).toContain("Поздний");
+    expect(day14[0]).toContain("23:50–00:05");
+
+    await date.fill("2026-12-15");
+    await schedule.getByText("late@example.org").waitFor({ state: "hidden" });
+    await schedule.getByText("early@example.org").waitFor();
+    const day15 = await schedule.locator("li").allInnerTexts();
+    expect(day15).toHaveLength(1);
+    expect(day15[0]).toContain("Ранний");
+    expect(day15[0]).toContain("00:10–00:40");
   },
 );
 
