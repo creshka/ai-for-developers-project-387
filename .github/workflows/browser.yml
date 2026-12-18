@@ -1,0 +1,61 @@
+name: Browser evidence
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      REQUIRE_FILTER: ${{ github.head_ref == 'feature/meetings-by-date' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run build
+      - name: Check PR head
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+          BROWSER_OUTPUT: ${{ runner.temp }}/browser/head
+        run: node --import tsx .github/scripts/browser.mjs
+      - uses: actions/checkout@v6
+        if: env.REQUIRE_FILTER == 'true'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+          persist-credentials: false
+      - name: Confirm the same test detects the missing feature on the base commit
+        if: env.REQUIRE_FILTER == 'true'
+        working-directory: baseline
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.base.sha }}
+          BROWSER_OUTPUT: ${{ runner.temp }}/browser/base
+        run: |
+          npm ci
+          npm run build
+          cp ../.github/scripts/browser.mjs .github/scripts/browser.mjs
+          status=0
+          node --import tsx .github/scripts/browser.mjs || status=$?
+          test "$status" = 42
+          jq -e '.guestBooking and .dateFilter == "missing"' "$BROWSER_OUTPUT/result.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/browser/
+          if-no-files-found: error

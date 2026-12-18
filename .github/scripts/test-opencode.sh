@@ -30,3 +30,17 @@ source_repo=owner/fork
 check '.issue.pull_request={}' ''
 check "$review" ''
 echo 'OpenCode gate OK'
+
+# One cancelled attempt, one re-run and one unrelated PR.
+budget() {
+  jq -er --arg number 42 --argjson id 2 --argjson attempt "$1" -f "$(dirname "$0")/pr-budget.jq"
+}
+history='[{"workflow_runs":[{"display_title":"OpenCode PR #42","id":1,"run_number":1,"run_attempt":1,"conclusion":"cancelled"},
+{"display_title":"OpenCode PR #420","id":3,"run_number":3,"run_attempt":4}]},
+{"workflow_runs":[{"display_title":"OpenCode PR #42","id":2,"run_number":2,"run_attempt":2}]}]'
+[[ $(echo "$history" | budget 2) == 3 ]]
+[[ $(echo "$history" | jq '.[1].workflow_runs[0].run_attempt=3' | budget 3) == 4 ]]
+if echo "$history" | budget 3 2>/dev/null; then exit 1; fi
+queue=$(echo "$history" | jq '.[1].workflow_runs[0].run_attempt=1 | .[0].workflow_runs[1].display_title="OpenCode PR #42"')
+[[ $(echo "$queue" | budget 1) == 2 ]]
+echo 'PR attempt accounting OK'
