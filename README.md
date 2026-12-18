@@ -112,7 +112,7 @@ npm test -- server/catalog.test.ts server/slots.test.ts server/bookings.test.ts 
 
 ## OpenCode в GitHub Actions
 
-[OpenCode](.github/workflows/opencode.yml) разбирает задачу, отвечает на вопросы и по явной просьбе готовит изменения. После слияния в `main` владелец `creshka` может начать новый комментарий в issue, PR или строке diff с команды `/oc` или `/opencode`. Например,
+[OpenCode](.github/workflows/opencode.yml) разбирает задачу, отвечает на вопросы и по явной просьбе готовит изменения. Владелец `creshka` может начать новый комментарий в issue, PR или строке diff с команды `/oc` или `/opencode`. Например,
 
 ```text
 /oc explain this issue
@@ -122,7 +122,7 @@ npm test -- server/catalog.test.ts server/slots.test.ts server/bookings.test.ts 
 /opencode Прочитай docs/agents/ и AGENTS.md. Назови трекер, команду проверки и доступные скиллы, включая to-spec, to-tickets и implement-spec. Не меняй файлы.
 ```
 
-Ответ появится в общем обсуждении. Ход работы виден в [Actions → OpenCode](https://github.com/creshka/ai-for-developers-project-387/actions/workflows/opencode.yml). События `issue_comment` и `pull_request_review_comment` обрабатываются только при создании комментария. Редактирование, сообщения ботов, чужие команды и PR из форков не запускают модель. На один номер одновременно работает один агент, лимит задания составляет 15 минут.
+Ответ появится в общем обсуждении. Ход работы виден в [Actions → OpenCode](https://github.com/creshka/ai-for-developers-project-387/actions/workflows/opencode.yml). Пример: [ответ в задаче №2](https://github.com/creshka/ai-for-developers-project-387/issues/2#issuecomment-7836248237) и [успешный запуск](https://github.com/creshka/ai-for-developers-project-387/actions/runs/50266032825). События `issue_comment` и `pull_request_review_comment` обрабатываются только при создании комментария. Редактирование, сообщения ботов, чужие команды и PR из форков не запускают модель. На один номер одновременно работает один агент, лимит задания составляет 15 минут.
 
 Раннер ставит Node.js 24 для OpenCode CLI 2.5.1, модель `opencode/deepseek-v4.1-flash` и [скиллы первого проекта](https://github.com/mattpocock/skills/tree/7dd7987c1ed67ba8703b93955830fc755546ec21/skills). Для ручной проверки фильтра нужны Bash и jq. Выполните `bash .github/scripts/test-opencode.sh`.
 
