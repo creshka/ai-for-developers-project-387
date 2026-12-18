@@ -227,6 +227,48 @@ test(
   },
 );
 
+test(
+  "фильтр сравнивает дату в формате YYYY-MM-DD при резервном формате en-US",
+  { timeout: 30000 },
+  async (testContext) => {
+    const { url, context } = await browserFixture(testContext, 1280, filterNow);
+    await seed(url);
+    const owner = await context.newPage();
+    await owner.addInitScript(() => {
+      const NativeDateTimeFormat = Intl.DateTimeFormat;
+      class FallbackDateTimeFormat extends NativeDateTimeFormat {
+        constructor(locales?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
+          super(locales === "sv-SE" ? "en-US" : locales, options);
+        }
+      }
+      Object.defineProperty(Intl, "DateTimeFormat", {
+        value: FallbackDateTimeFormat,
+        configurable: true,
+        writable: true,
+      });
+    });
+    const apiRequests = watchApiRequests(owner);
+    await owner.goto(url + "/admin");
+    const schedule = owner.getByRole("region", { name: "Предстоящие встречи" });
+    await schedule.getByText("anna@example.org").waitFor();
+    await schedule.getByText("petr@example.org").waitFor();
+    apiRequests.start();
+
+    const date = schedule.getByLabel("Дата встречи");
+    await date.fill("2026-12-14");
+    await schedule.getByText("petr@example.org").waitFor({ state: "hidden" });
+    await schedule.getByText("anna@example.org").waitFor();
+    await schedule.getByText("boris@example.org").waitFor();
+    expect(await schedule.locator("li").count()).toBe(2);
+
+    await date.fill("2026-12-15");
+    await schedule.getByText("anna@example.org").waitFor({ state: "hidden" });
+    await schedule.getByText("petr@example.org").waitFor();
+    expect(await schedule.locator("li").count()).toBe(1);
+    expect(apiRequests.list()).toEqual([]);
+  },
+);
+
 test.for([360, 1280])(
   "кнопка «Все встречи», пустой день, перезагрузка и доступность фильтра при ширине %i",
   { timeout: 30000 },

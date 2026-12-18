@@ -131,7 +131,21 @@ const time = new Intl.DateTimeFormat("ru-RU", {
   hour: "2-digit",
   minute: "2-digit",
 });
-const dateKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" });
+const dateKey = new Intl.DateTimeFormat("en-US", {
+  calendar: "gregory",
+  numberingSystem: "latn",
+  timeZone: "Europe/Moscow",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function moscowDateKey(value: Date) {
+  const parts = Object.fromEntries(
+    dateKey.formatToParts(value).map(({ type, value }) => [type, value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
 
 function Upcoming({ types }: { types: EventType[] }) {
   const [bookings, setBookings] = useState<Booking[]>();
@@ -151,7 +165,7 @@ function Upcoming({ types }: { types: EventType[] }) {
   }, []);
   const titles = new Map(types.map((type) => [type.id, type.title]));
   const visible = day
-    ? bookings?.filter((booking) => dateKey.format(new Date(booking.startsAt)) === day)
+    ? bookings?.filter((booking) => moscowDateKey(new Date(booking.startsAt)) === day)
     : bookings;
   return (
     <section className="upcoming" aria-labelledby="schedule">
