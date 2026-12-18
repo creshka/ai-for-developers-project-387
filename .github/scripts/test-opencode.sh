@@ -44,3 +44,19 @@ if echo "$history" | budget 3 2>/dev/null; then exit 1; fi
 queue=$(echo "$history" | jq '.[1].workflow_runs[0].run_attempt=1 | .[0].workflow_runs[1].display_title="OpenCode PR #42"')
 [[ $(echo "$queue" | budget 1) == 2 ]]
 echo 'PR attempt accounting OK'
+
+# Run the actual reporting command outside a checkout, without making a network request.
+report=$(sed -n '/^  report:/,$p' "$(dirname "$0")/../workflows/opencode.yml" | sed -n '/^        run: |/,$p' | tail -n +2)
+(
+  cd "$tmp"
+  gh() {
+    [[ $1 == issue && $2 == comment && $3 == 42 && $4 == -R && $5 == owner/repo && $6 == --body && $7 == *limit_exhausted* ]]
+  }
+  export -f gh
+  IS_PR=false GITHUB_SHA=abc NUMBER=42 REASON=limit_exhausted GITHUB_SERVER_URL=https://github.com \
+    GITHUB_RUN_ID=11 GITHUB_RUN_ATTEMPT=2 bash -e -c "$report"
+)
+echo 'Report without checkout OK'
+result=$(echo '{"type":"error","error":{"message":"insufficient credits PRIVATE"}}' |
+  jq -rs -f "$(dirname "$0")/agent-error.jq")
+[[ $result == billing_or_quota ]]

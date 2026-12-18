@@ -147,6 +147,8 @@ jobs:
           Command from $COMMENT_URL:
           $COMMENT_BODY" </dev/null > "$RUNNER_TEMP/opencode.jsonl" || {
             code=$?
+            category=$(jq -rs -f .github/scripts/agent-error.jq "$RUNNER_TEMP/opencode.jsonl" 2>/dev/null || echo invalid_json)
+            echo "::error::OpenCode exited $code ($category)"
             case "$code" in
               124|137) echo 'reason=timeout' >> "$GITHUB_OUTPUT" ;;
               126|127) echo 'reason=infra' >> "$GITHUB_OUTPUT" ;;
@@ -186,4 +188,4 @@ jobs:
             sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .head.sha)
           fi
           logs="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
-          gh issue comment "$NUMBER" --body "Нужен человек. Причина — $REASON. SHA $sha. [Журнал запуска]($logs)."
+          gh issue comment "$NUMBER" -R "$GITHUB_REPOSITORY" --body "Нужен человек. Причина — $REASON. SHA $sha. [Журнал запуска]($logs)."
