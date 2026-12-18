@@ -86,7 +86,8 @@ $note
 
 Задача #$issue"
   fi
-  marker="<!-- $key:$bytes -->"
+  if [[ "$action" == ok ]]; then issue=; fi
+  marker="<!-- $key:$bytes:${issue:-ok} -->"
   # A replay can refer to an older measurement, even after newer results.
   previous=$(gh api --paginate "$api/$journal/comments?per_page=100" |
     jq -sr --arg prefix "<!-- $key:" --arg replay "${REPLAY:-}" '[.[][] | select(.user.login=="github-actions[bot]" and

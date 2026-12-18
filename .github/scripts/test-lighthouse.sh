@@ -62,9 +62,19 @@ jq -e '.existingIssue == 42' "$tmp/metrics.json"
 unset REPLAY
 bash "$script" prepare
 jq -e '.existingIssue == null' "$tmp/metrics.json"
+echo '[{"state":"open","number":43,"title":"JavaScript главной страницы — бюджет"}]' > "$tmp/issues"
+bash "$script" prepare
+publish existing
+[[ $(wc -l < "$tmp/events") -eq 4 ]]
+grep -q 'Задача #43' "$tmp/comments"
 cat > "$tmp/opencode" <<'MOCK'
 #!/usr/bin/env bash
-echo '{"type":"text","part":{"text":"invalid"}}'
+jq -n --arg text "$MODEL" '{type:"text",part:{text:$text}}'
 MOCK
 chmod +x "$tmp/opencode"
+export MODEL='{"action":"existing","text":"Измерить вклад модулей"}'
+bash "$script" analyse
+bash "$script" publish
+[[ $(wc -l < "$tmp/events") -eq 4 ]]
+export MODEL=invalid
 if bash "$script" analyse 2>/dev/null; then exit 1; fi

@@ -78,7 +78,14 @@ jobs:
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           OPENCODE_CONFIG_CONTENT: >-
-            {"permissions":[{"action":"*","resource":"*","effect":"deny"}]}
+            {"permissions":[
+              {"action":"edit","resource":"*","effect":"deny"},
+              {"action":"shell","resource":"*","effect":"deny"},
+              {"action":"bash","resource":"*","effect":"deny"},
+              {"action":"task","resource":"*","effect":"deny"},
+              {"action":"question","resource":"*","effect":"deny"},
+              {"action":"external_directory","resource":"*","effect":"deny"}
+            ]}
         run: bash .github/scripts/lighthouse.sh analyse
       - name: Publish the agent decision
         env:
