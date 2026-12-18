@@ -1,0 +1,86 @@
+name: Lighthouse audit
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      replay:
+        description: 'ID успешного аудита из main для повтора на тех же данных (пусто для нового замера)'
+        required: false
+        type: string
+
+permissions: {}
+concurrency:
+  group: slotly-lighthouse
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    if: github.repository == 'creshka/ai-for-developers-project-387' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    env:
+      REPLAY: ${{ inputs.replay }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: echo "REPORT=$RUNNER_TEMP/lighthouse" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Measure Slotly
+        if: env.REPLAY == ''
+        run: |
+          npm ci
+          npm run build
+          mkdir -p "$REPORT"
+          DATABASE_PATH="$RUNNER_TEMP/audit.sqlite" npm start &
+          trap 'kill "$!" || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/api/health
+          npx --yes lighthouse@12.8.2 http://127.0.0.1:3000/ --only-categories=performance \
+            --chrome-flags="--headless --no-sandbox" --output=json --output-path="$REPORT/report.json"
+          echo "$GITHUB_SHA" > "$REPORT/commit.txt"
+      - name: Load the original measurement
+        if: env.REPLAY != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$REPLAY" =~ ^[0-9]+$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$REPLAY" | jq -e '
+            .path == ".github/workflows/lighthouse.yml" and .head_branch == "main"
+            and .conclusion == "success" and (.event == "schedule" or .event == "workflow_dispatch")'
+          gh run download "$REPLAY" --name lighthouse --dir "$REPORT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          overwrite: true
+          path: ${{ runner.temp }}/lighthouse/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --global @opencode/cli@2.5.1
+      - name: Collect metrics and matching issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/lighthouse.sh prepare
+      - name: Analyse with OpenCode
+        timeout-minutes: 6
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENCODE_CONFIG_CONTENT: >-
+            {"permissions":[{"action":"*","resource":"*","effect":"deny"}]}
+        run: bash .github/scripts/lighthouse.sh analyse
+      - name: Publish the agent decision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/lighthouse.sh publish
