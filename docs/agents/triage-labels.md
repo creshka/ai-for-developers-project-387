@@ -1,6 +1,6 @@
 # Метки GitHub Issues
 
-Для каждой роли скилла `triage` используй одноимённую метку в [трекере проекта](https://github.com/creshka/ai-for-developers-project-386/labels).
+Для каждой роли скилла `triage` используй одноимённую метку в [трекере проекта](https://github.com/creshka/ai-for-developers-project-387/labels).
 
 | Роль | Метка GitHub | Когда использовать |
 | --- | --- | --- |

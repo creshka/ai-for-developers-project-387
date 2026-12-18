@@ -14,7 +14,7 @@
 
 ### Issue tracker
 
-Карты решений, спецификации и задачи ведём в [GitHub Issues](https://github.com/creshka/ai-for-developers-project-386/issues). См. [правила работы с трекером](docs/agents/issue-tracker.md).
+Карты решений, спецификации и задачи ведём в [GitHub Issues](https://github.com/creshka/ai-for-developers-project-387/issues). См. [правила работы с трекером](docs/agents/issue-tracker.md).
 
 ### Triage labels
 

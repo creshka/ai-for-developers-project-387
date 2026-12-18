@@ -1,6 +1,6 @@
 # Slotly — календарь звонков
 
-[![hexlet-check](https://github.com/creshka/ai-for-developers-project-386/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/creshka/ai-for-developers-project-386/actions)
+[![hexlet-check](https://github.com/creshka/ai-for-developers-project-387/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/creshka/ai-for-developers-project-387/actions)
 
 «Календарь звонков» — учебный проект [Хекслета](https://ru.hexlet.io/programs/ai-for-developers) по мотивам [Cal.com](https://cal.com/). Владелец календаря предлагает несколько типов встреч, а гость выбирает удобное время без регистрации.
 
@@ -11,6 +11,12 @@
 [Запись гостя](https://slotly-creshka.onrender.com/booking) · [Расписание владельца](https://slotly-creshka.onrender.com/admin)
 
 Демонстрация открыта без авторизации. Любой посетитель может увидеть имя, почту и комментарий в расписании. Используйте только вымышленные данные. После простоя сервис может запускаться около минуты. Записи временные.
+
+## Продолжение проекта
+
+В проекте №387 автоматизируем работу агентов в GitHub. Новые задачи ведём в [трекере №387](https://github.com/creshka/ai-for-developers-project-387/issues).
+
+В первом проекте остались [спецификация](https://github.com/creshka/ai-for-developers-project-386/issues/7) и [карта решений](https://github.com/creshka/ai-for-developers-project-386/issues/1). Отдельно разобраны [расчёт времени](https://github.com/creshka/ai-for-developers-project-386/issues/2), [данные участников](https://github.com/creshka/ai-for-developers-project-386/issues/3), [защита от пересечений](https://github.com/creshka/ai-for-developers-project-386/issues/4), [контракт API](https://github.com/creshka/ai-for-developers-project-386/issues/5), а также [проверки и релизы](https://github.com/creshka/ai-for-developers-project-386/issues/6). В репозитории сохранены [словарь](GLOSSARY.md) и [архитектурные решения](docs/adr/).
 
 ## Как записаться на звонок
 
@@ -50,8 +56,8 @@
 Используйте Node.js 22.22.3 и npm 10.9.8.
 
 ```bash
-git clone https://github.com/creshka/ai-for-developers-project-386.git
-cd ai-for-developers-project-386
+git clone https://github.com/creshka/ai-for-developers-project-387.git
+cd ai-for-developers-project-387
 npm ci
 npx playwright install chromium --only-shell
 npm run dev
@@ -106,7 +112,7 @@ npm test -- server/catalog.test.ts server/slots.test.ts server/bookings.test.ts 
 
 ## Выпуск версии
 
-После push в `main` [release-please](.github/workflows/release-please.yml) создаёт или обновляет релизный PR. В настройках Actions разрешите GitHub Actions создавать pull request. Первую историю изменений считаем с каталога встреч (#8). Начальное значение `0.0.0` в манифесте служит точкой отсчёта.
+После push в `main` [release-please](.github/workflows/release-please.yml) создаёт или обновляет релизный PR. В настройках Actions разрешите GitHub Actions создавать pull request. Первую историю изменений считаем с задачи [каталог встреч](https://github.com/creshka/ai-for-developers-project-386/issues/8). Начальное значение `0.0.0` в манифесте служит точкой отсчёта.
 
 Пишите сообщения по Conventional Commits с номером задачи, например `feat: показать каталог встреч (#8)`. Для SemVer исправление `fix` повышает patch, новая функция `feat` — minor, несовместимое изменение с `!` или `BREAKING CHANGE:` — major.
 

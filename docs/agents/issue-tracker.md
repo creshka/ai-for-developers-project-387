@@ -1,6 +1,6 @@
 # GitHub Issues
 
-Трекер проекта — [creshka/ai-for-developers-project-386](https://github.com/creshka/ai-for-developers-project-386/issues). Карты решений, спецификации и тикеты оформляй как issues в этом репозитории.
+Трекер проекта — [creshka/ai-for-developers-project-387](https://github.com/creshka/ai-for-developers-project-387/issues). Карты решений, спецификации и тикеты оформляй как issues в этом репозитории.
 
 Используй GitHub CLI из корня проекта. Перед первой записью сверь `gh repo view --json nameWithOwner` с адресом выше. Если репозиторий отличается, остановись и уточни адрес.
 
