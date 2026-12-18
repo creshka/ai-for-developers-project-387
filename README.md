@@ -152,6 +152,34 @@ npm test -- server/catalog.test.ts server/slots.test.ts server/bookings.test.ts 
 
 Перед слиянием проверьте `check`, `container`, браузерный артефакт и авторевью. Зафиксируйте решение по каждому замечанию и итоговое решение о слиянии в PR. После нового push повторите проверку на новом SHA.
 
+## Аудит главной страницы через Lighthouse
+
+[Воркфлоу Lighthouse audit](.github/workflows/lighthouse.yml) запускается ежедневно в 06:17 по Москве (`17 3 * * *` в UTC). GitHub может задержать запуск. На проверку отведено 15 минут. Одновременно выполняется один аудит.
+
+Для ручной проверки откройте [Actions → Lighthouse audit](https://github.com/creshka/ai-for-developers-project-387/actions/workflows/lighthouse.yml), нажмите **Run workflow** и выберите `main`.
+
+- Оставьте `replay` пустым для нового замера. На машине GitHub Actions запустится сборка Slotly из `main` с временной базой SQLite. Lighthouse проверит страницу `/` по адресу `http://127.0.0.1:3000/`.
+- Чтобы повторить анализ без нового замера, укажите в `replay` ID успешного запуска из `main`. Артефакт `lighthouse` с файлами `report.json` и `commit.txt` хранится 30 дней. После этого срока понадобится новый замер.
+
+Для главной страницы мы выбрали бюджет JavaScript в 200 КиБ до сжатия. [Скрипт](.github/scripts/lighthouse.sh) суммирует `resourceSize` запросов типа `Script` из раздела `network-requests`. Если метрики нет, проверка завершается ошибкой. OpenCode получает результат замера, бюджет и номер найденной задачи, если она есть. Скрипт проверяет решение агента и через `gh` создаёт задачу только при новом превышении без дубля. Для анализа используется `OPENCODE_API_KEY`, для публикации хватает штатного `GITHUB_TOKEN` с правом `issues: write`.
+
+После успешной публикации вывод OpenCode доступен в **Summary**. Если запуск прервался раньше, откройте журнал задания `audit` и найдите шаг с ошибкой. В [журнале №12](https://github.com/creshka/ai-for-developers-project-387/issues/12) остаются результаты при изменении размера или связанной задачи. Решение об исправлении принимает человек.
+
+### Два контрольных запуска 18 декабря 2026 года
+
+Оба запуска проверяли [коммит 63062a8](https://github.com/creshka/ai-for-developers-project-387/commit/63062a80e527ac66b6cf914a074d123e2b69681f).
+
+| Запуск | Решение OpenCode | Результат |
+| --- | --- | --- |
+| [Первый замер](https://github.com/creshka/ai-for-developers-project-387/actions/runs/50299916041) | `create` | 248 559 байт при бюджете 204 800. Агент создал [задачу №14](https://github.com/creshka/ai-for-developers-project-387/issues/14) и [запись в журнале](https://github.com/creshka/ai-for-developers-project-387/issues/12#issuecomment-7841056988). |
+| [Повтор с replay = 50299916041](https://github.com/creshka/ai-for-developers-project-387/actions/runs/50300231119) | `existing` | Агент нашёл №14. Остались одна задача и одна запись в журнале. |
+
+Файлы `report.json` совпали побайтно. Превышение на 43 759 байт относится к бюджету проекта. Само по себе оно не доказывает, что посетители замечают задержку.
+
+### Что я вынесла из работы с агентом
+
+Мне было важно увидеть, как ревью обнаружило ошибку в журнале, хотя тесты уже проходили. Сначала скрипт сравнивал только размер JavaScript. Если прежнюю задачу удалить и создать новую при том же размере, в журнале оставалась старая ссылка. После [ревью PR №13](https://github.com/creshka/ai-for-developers-project-387/pull/13) мы добавили в сравнение номер задачи и включили тесты скрипта в CI.
+
 ## Выпуск версии
 
 После push в `main` [release-please](.github/workflows/release-please.yml) создаёт или обновляет релизный PR. В настройках Actions разрешите GitHub Actions создавать pull request. Первую историю изменений считаем с задачи [каталог встреч](https://github.com/creshka/ai-for-developers-project-386/issues/8). Начальное значение `0.0.0` в манифесте служит точкой отсчёта.
